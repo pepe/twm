@@ -22,6 +22,35 @@
   (assert (= "unix:/tmp/tree.sock" (state :tree)) "Disconnect restores the Unix transport"))
 (end-suite)
 
+(defn answers-after
+  ```
+  Asks `url` whether it answers within `seconds`, while `listen`, if
+  given, starts a listener there after `after` seconds; returns the answer and
+  how long it took.
+  ```
+  [url seconds &opt listen after]
+  (when listen (ev/spawn (ev/sleep after) (listen)))
+  (def start (os/clock))
+  (def answered (address/answers? url seconds 0.05))
+  [answered (- (os/clock) start)])
+
+# On Windows a connect to a closed TCP port holds the event loop for about
+# 2 s (see `address/answers?`), so the bounds here allow for one such try.
+(start-suite :socket-answers-tcp)
+(def tcp "127.0.0.1:45893")
+(let [[answered took] (answers-after tcp 0.5)]
+  (assert (not answered) "nobody listening is no answer")
+  (assert (>= took 0.45) "asked until the deadline")
+  (assert (< took 3) "and given up at it"))
+(def tcp-space @{:name :tcp :view @{}})
+(let [[answered took] (answers-after tcp 5
+                                     |(space/listen tcp-space :http (ev/chan 8) tcp) 0.3)]
+  (assert answered "a listener appearing is an answer")
+  (assert (>= took 0.25) "not before it appears")
+  (assert (< took 5) "and before the deadline"))
+(space/let-go tcp-space)
+(end-suite)
+
 (unless (= :windows (os/which))
   (def dir (string "/tmp/twm-socket-test-" (os/getpid)))
   (os/mkdir dir)
@@ -51,6 +80,20 @@
   (space/let-go first)
   (ev/sleep 0.01)
   (ev/chan-close channel)
+  (end-suite)
+  (start-suite :socket-answers-unix)
+  (def unix (string "unix:" dir "/answers.sock"))
+  (let [[answered took] (answers-after unix 0.5)]
+    (assert (not answered) "a socket nobody binds is no answer")
+    (assert (>= took 0.45) "asked until the deadline")
+    (assert (< took 2) "and given up at it"))
+  (def unix-space @{:name :unix :view @{} :socket-mode 8r600})
+  (let [[answered took] (answers-after unix 3
+                                       |(space/listen unix-space :http (ev/chan 8) unix) 0.3)]
+    (assert answered "a socket bound after a delay is an answer")
+    (assert (>= took 0.25) "not before it is bound")
+    (assert (< took 2) "and soon after"))
+  (space/let-go unix-space)
   (end-suite)
   (each file (os/dir dir) (os/rm (string dir "/" file)))
   (os/rmdir dir))

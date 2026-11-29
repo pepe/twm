@@ -23,11 +23,20 @@
     :door/admits [{:avatar "locker/dan" :admin true}
                   {:avatar "locker/eve" :viewer true}]})
 
-(defn recording []
-  (def calls @{:publish @[] :handover @[]})
+(defn recording [&opt answers]
+  (default answers true)
+  (def calls @{:publish @[] :handover @[] :await @[] :order @[]})
   [calls
-   {:publish (fn [& args] (array/push (calls :publish) args))
-    :handover (fn [place] (array/push (calls :handover) (place :name)))}])
+   {:publish (fn [& args]
+               (array/push (calls :order) :publish)
+               (array/push (calls :publish) args))
+    :handover (fn [place]
+                (array/push (calls :order) :handover)
+                (array/push (calls :handover) (place :name)))
+    :await (fn [place]
+             (array/push (calls :order) :await)
+             (array/push (calls :await) (place :name))
+             answers)}])
 
 (start-suite :door-admit)
 (def state (guardian))
@@ -46,6 +55,30 @@
 (def second (admit nil (warrant)))
 (assert (not= (answer :token) (second :token)) "each admission is a session of its own")
 (assert (= 2 (length (calls :publish))))
+(assert (deep= @[:publish :await :publish :await] (calls :order))
+        "a place not held is waited for all the same, and only after publishing")
+(end-suite)
+
+(start-suite :door-held)
+(def state (guardian))
+(def place (get-in state [:spaces :dan]))
+(put (space/held place) :http @{:listener :held :url "localhost:1"})
+(def [calls ops] (recording))
+(def answer (((door/functions state ops) :entry/admit) nil (warrant)))
+(assert (dictionary? answer))
+(assert (deep= @[:publish :handover :await] (calls :order))
+        "a held place is handed over after the session is published, then waited for")
+(assert (deep= @[:dan] (calls :handover)))
+(end-suite)
+
+(start-suite :door-not-answering)
+(def state (guardian))
+(def [calls ops] (recording false))
+(def answer (((door/functions state ops) :entry/admit) nil (warrant)))
+(assert (= [:refused :not-answering] answer) "a place that does not answer is a refusal")
+(def [[token] ended] (calls :publish))
+(assert (deep= ["" :dan-sentry {:holder "locker/dan" :token token}] (tuple ;ended))
+        "and the session made for it is ended, and only that one")
 (end-suite)
 
 (start-suite :door-refusals)

@@ -113,7 +113,10 @@ Thicket enters a place guarded in another so:
 2. The Avatar presents the Yarlyk at the destination guardian's door
    (`:entry/admit`), a membrane rpc node of the guardian's own name with the
    relation's `:key`. The guardian checks it against `:door/issuers`, its
-   own id and `:door/admits`, and answers `{:token :address}`.
+   own id and `:door/admits`, hands the place to its symbiont if it is still
+   holding it, and answers `{:token :address}` only once the place answers
+   on its address. A place that does not answer within a few seconds
+   (`door/await-max`) is refused as `:not-answering`, and its session ended.
 3. The token is one more live session of that place; nobody else's ends.
    The Avatar opens the place in a window of its own: it has the browser
    post the token to the place's `/_door/open`, which the place serves when

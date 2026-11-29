@@ -971,11 +971,20 @@
 (def door/ops
   ```
   What a guardian's door asks of the guardian: to publish a session, as a
-  sign-in does, and to hand a place over, as a sign-in does after it.
+  sign-in does, to hand a place over, as a sign-in does after it, and to
+  wait until the place answers on its HTTP address, at most
+  `door/await-max`.
+
+  Answering is a connection accepted, which is what a window needs to
+  reach the place's `/_door/open` and root page. It assumes a symbiont
+  binds its HTTP only once it holds the session capability, as one
+  registering before it starts its HTTP does.
   ```
   {:publish session/publish
    :handover (fn handover [place]
-               (handover/after-response (place :view) (place :guards)))})
+               (handover/after-response (place :view) (place :guards)))
+   :await (fn await [place]
+            (address/answers? (place :http) door/await-max door/await-every))})
 
 (defn run
   ```

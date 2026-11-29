@@ -328,6 +328,35 @@ dynamics as set by *rpc-defines*.```
     (put held :listener nil))
   space)
 
+(defn address/answers?
+  ```
+  Whether anything accepts a connection on `url` within `seconds`, asked
+  every `every` seconds. The first connection accepted is closed at once,
+  before a request: a place reads nothing, closes it and logs nothing.
+
+  Answering is not readiness. It is what a proxy in front of the address
+  needs, and what a window sent there finds; a place's streams wait for
+  its readiness themselves.
+
+  Each attempt is bounded by what is left of `seconds`. On Linux a socket
+  nobody binds, or a closed TCP port, is refused at once. On Windows a
+  TCP connect to a closed port is retried for about 2 s, holding the
+  event loop the whole time, which no deadline cuts short: there the wait
+  can end up to 2 s late, and the process does nothing else meanwhile.
+  ```
+  [url seconds every]
+  (def [host port] (server/host-port url))
+  (def deadline (+ (os/clock) seconds))
+  (var answered false)
+  (while (and (not answered) (< (os/clock) deadline))
+    (def [ok conn]
+      (protect (ev/with-deadline (max 0.01 (- deadline (os/clock)))
+                 (net/connect host port))))
+    (if (and ok conn)
+      (do (protect (:close conn)) (set answered true))
+      (ev/sleep every)))
+  answered)
+
 (defn space/shed
   ```
   Closes the connections `space` is answering on, sparing the one being

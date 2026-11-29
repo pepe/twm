@@ -13,6 +13,18 @@
   "The longest validity a door accepts, unless it says otherwise."
   120)
 
+(def door/await-max
+  ```
+  The longest a door waits, in seconds, for the place it opens to answer
+  on its address before refusing. Well inside the 10 s an Avatar gives
+  the whole call.
+  ```
+  5)
+
+(def door/await-every
+  "How often, in seconds, a waiting door asks whether its place answers."
+  0.05)
+
 (defn door/id
   "The id a Yarlyk must name to be shown at this guardian's door: `<thicket>/<guardian>`."
   [state]
@@ -92,11 +104,20 @@
   more live session of the place's owner, held by the avatar, so nobody
   else's is ended; and if the guardian is still holding the place, the
   place is handed to the symbiont it guards, exactly as after a sign-in.
+  Published first: a symbiont rising reads the session as it registers.
+
+  The session is answered only once the place answers on its address,
+  whoever holds it by then: a window sent there sooner meets nobody, and
+  a proxy in front of it says so with a 502. A place handed over is
+  waited for, and so is one not held -- running, rising for an earlier
+  admit, or between holders. A place that does not answer within
+  `door/await-max` is `[:refused :not-answering]`, and the session made
+  for it is ended, as `:entry/end` ends one token.
 
   `door` carries what persists between calls: the trusted issuers, the
   door's id, when it started and the serials it has seen. `ops` does what
   belongs to the guardian: `:publish` a session as `session/publish`
-  does, and `:handover` a place.
+  does, `:handover` a place, and `:await` it, true once it answers.
 
   Returns `{:token :address}` -- the session, to be posted to the place's
   `/_door/open`, and the address it opens -- or `[:refused reason]`.
@@ -112,10 +133,15 @@
           [:refused :not-admitted]
           (not (door/admits (state :door/admits) avatar capability))
           [:refused :capability]
-          (let [token (door/token)]
-            ((ops :publish) token (place/owner state place) {:holder avatar})
+          (let [token (door/token)
+                owner (place/owner state place)]
+            ((ops :publish) token owner {:holder avatar})
             (when (door/held? place) ((ops :handover) place))
-            {:token token :address (place :address)}))))))
+            (if ((ops :await) place)
+              {:token token :address (place :address)}
+              (do
+                ((ops :publish) "" owner {:holder avatar :token token})
+                [:refused :not-answering]))))))))
 
 (defn door/functions
   ```
