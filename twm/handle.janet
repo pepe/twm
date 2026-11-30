@@ -329,6 +329,21 @@
 (defn- quit [state]
   ((state :leave) (state :term) 0))
 
+(defn- idle?
+  ```
+  Whether the session has stood the app's `:idle` seconds without a key
+  from the terminal by the clock reading `now`; never when it says none.
+  ```
+  [state now]
+  (when-let [secs (get-in state [:app :idle])]
+    (>= (- now (state :touched)) secs)))
+
+(def- Tick
+  (make-event
+    {:update (fn [_ state] (if (idle? state (os/clock :monotonic)) (quit state)))
+     :effect (fn [_ state _] (render state))}
+    "handle tick"))
+
 (def- editor/opts
   ```
   The live line: Ctrl+Enter submits it, Enter or Alt+Enter breaks it. The
@@ -390,6 +405,8 @@
        (def again (and hold (= key :char) (= (k :text) (hold :text))))
        (def repeating (and again (< (- now (hold :last)) hold/repeat)))
        (unless again (put state :hold nil))
+       # A window resized by the window manager is no one at the keys.
+       (unless (= key :resize) (put state :touched now))
        (cond
          (= key :ctrl-c) (quit state)
          # The repeats of a key held past its submit are let go.
@@ -524,7 +541,11 @@
   * `:aside` -- `(fn [view])` returning lines to draw beside everything
     else, top to bottom, when the terminal is wide enough for both; the
     rest is then drawn in the columns left of them. Nothing of it is
-    clicked or scrolled.
+    clicked or scrolled,
+  * `:idle` -- the seconds without a key from the terminal after which
+    the session leaves, as q leaves it, even with text in the line. A
+    resize is not a key here, nor is anything from the symbiont. A
+    session never leaves for this by default.
 
   What `:explain` and `:submit` return is a line: a string, or pieces as
   gp/tui draws them. `:explain` can give more lines as `{:lines lines}`,
@@ -560,7 +581,8 @@
     (def state @{:config config :app app :term term :leave leave
                  :view @{} :online false :message nil
                  :editor (tui/make-editor editor/opts)
-                 :input? (get app :input? true) :scroll 0})
+                 :input? (get app :input? true) :scroll 0
+                 :touched (os/clock :monotonic)})
     (defn on-error [_ err]
       (match err
         [kind event fiber]
@@ -574,7 +596,7 @@
         (-> (make-manager state on-error)
             (:transact Render
                        (make-watch (fn [&] (tui/key-producer term ^key)))
-                       (make-watch (fn [&] (tui/ticker 1 (fn [] Render))))
+                       (make-watch (fn [&] (tui/ticker 1 (fn [] Tick))))
                        (make-watch (fn [&] (follow state))))
             :await)))
     # Every producer of the session lives for ever, so one that returns
