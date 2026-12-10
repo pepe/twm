@@ -7,7 +7,9 @@
  # :jpm-dependencies say where to fetch a dependency from, so gp needs its
  # URL: bare names are resolved against the janet-lang/pkgs listing, which
  # gp is not in. :dependencies are bundle names that must already be
- # installed, which bundle/install checks by name.
- :jpm-dependencies ["spork" "jhydro" "https://git.sr.ht/~pepe/gp"]
+ # installed, which bundle/install checks by name. gp is pinned at a
+ # release tag (gp D-003).
+ :jpm-dependencies ["spork" "jhydro"
+                    {:url "https://git.sr.ht/~pepe/gp" :tag "0.6.0"}]
  :dependencies ["spork" "jhydro" "gp"]
  :version "0.8.1"}
