@@ -1,6 +1,6 @@
 # Thicket Web Mind
-## Working Canon — Telos, Ontology, Epistemy
-### Structural Alignment · 6 November 2026 — Warrant Kinds and Locker Role
+## Working Canon — Telos, Ontos, Episteme
+### Structural Alignment · 16 December 2026 — Thorn, Drill, and Interaction Continuity
 
 ## Opening Chant
 
@@ -72,21 +72,23 @@ It is practice remembered deeply enough to become theory.
 
 ## Reading the Canon
 
-TWM proceeds from **Telos through Ontology to Epistemy**.
+TWM proceeds from **Telos through Ontos to Episteme**.
 
 **Telos** asks why the Thicket should exist, who benefits, what transformation is sought, and what must not be sacrificed in pursuing it.
 
-**Ontology** asks what must live, relate, change, and remain for that purpose.
+**Ontos** asks what must live, relate, change, and remain for that purpose.
 
-**Epistemy** asks what may be known, expected, warranted, and treated as sufficient for consequence.
+**Episteme** asks what may be known, expected, warranted, and treated as sufficient for consequence.
+
+Ontos and Episteme name the TWM movements concerned with ontology and epistemology respectively; ordinary philosophical usage remains available.
 
 Praxis inhabits all three.
 
 Telos finds practical body in Benefit and formal modelling such as OPM.
 
-Ontology finds practical body in GP/Janet and the `twm` runtime.
+Ontos finds practical body in GP/Janet and the `twm` runtime.
 
-Epistemy finds practical body in prediction, provenance, grounds, burdens, warranting, and promising affinities such as nolang.
+Episteme finds practical body in prediction, provenance, grounds, burdens, warranting, and promising affinities such as nolang.
 
 No practical body exhausts the layer it serves.
 
@@ -94,8 +96,8 @@ The Canon is read downward but life returns upward through reality:
 
 ```text
 Telos
-  → Ontology
-    → Epistemy
+  → Ontos
+    → Episteme
       → Consequence
         → Reality
           ↺ renewed knowing, changed form, renewed orientation
@@ -309,9 +311,9 @@ Canon must protect the living relation.
 
 ---
 
-# II. Ontology — What Lives
+# II. Ontos — What Lives
 
-Ontology names the living form through which Telos may be cultivated.
+Ontos names the living form through which Telos may be cultivated.
 
 A Thicket is not a catalogue of components. It is a bounded arrangement of differentiated participants whose relations, Postures, Capabilities, boundaries, seasons, and lifecycles allow Truth and Benefit to continue through changing bodies.
 
@@ -323,13 +325,15 @@ A Thicket is a bounded living software organism whose identity lies in lawful co
 
 This definition remains primary.
 
+Every Thicket has exactly one Tree. Its canonical domain Truth is not partitioned among different kinds of Tree within that Thicket.
+
 A Thicket should also be understood as a local jurisdiction across the three principal movements of the Canon.
 
 In Telos, it is a field in which declared Benefit can be pursued coherently and remains answerable to Beneficiary, Benefit, and what must not be sacrificed.
 
-In Ontology, it is a local living world with its own Mycelium, Truth authority, lifecycle, Demiurge, boundaries, inhabitants, Postures, and becoming.
+In Ontos, it is a local living world with its own Mycelium, Truth authority, lifecycle, Demiurge, boundaries, inhabitants, Postures, and becoming.
 
-In Epistemy, it is a jurisdiction within which canonical Truth, epistemic burden, and consequence-relative sufficiency are evaluated locally rather than inherited silently from elsewhere.
+In Episteme, it is a jurisdiction within which canonical Truth, epistemic burden, and consequence-relative sufficiency are evaluated locally rather than inherited silently from elsewhere.
 
 A useful boundary test is:
 
@@ -379,7 +383,7 @@ Its runtime dignity does not remove the need for modelling discipline.
 
 ## Tree — Ontological Place
 
-Tree is a distinguished Mycelium-only Symbiont whose defining responsibility is canonical Truth.
+Tree is the one distinguished Mycelium-only Symbiont of a Thicket whose defining responsibility is canonical domain Truth.
 
 Its epistemic authority is developed in Part III.
 
@@ -745,6 +749,8 @@ The Mycelium is strictly local.
 
 No Mycelium traffic may leave the host.
 
+A door establishes a Membrane relation, not an exception to Mycelium locality. Sharing a listener is lawful only if the internal Mycelium relation remains mechanically confined to the host; a public binding or a legitimate external crossing does not by itself establish that confinement.
+
 Permitted internal transports include Unix domain sockets, named pipes, shared memory, and localhost TCP when necessary.
 
 External TCP bindings, remote RPC, WAN transport, and cross-host internal communication are not Mycelium.
@@ -967,6 +973,8 @@ It may draw, position, select, preview, snap, gather pointer and keyboard intent
 Its locality is not a sin when its Posture is honest.
 
 It may hold provisional Shadow and interaction state.
+
+An Avatar may participate through different interaction surfaces, including browser and terminal-based organs. Their interaction state, lifetime, and presentation may differ without changing Avatar identity or the authority of the Symbiont with which they interact. The terminal handle is a Praxis of such contact through a Membrane, not a new canonical being.
 
 It must not pretend to own domain truth beyond its granted SmallWorld.
 
@@ -1755,6 +1763,10 @@ The external tool is not the Steward.
 
 The tool is the instrument. The Steward owns the operational meaning.
 
+The Steward owns operational responsibility, not necessarily every operation through which that responsibility is fulfilled. Stewards may share implementation machinery without sharing responsibility.
+
+Praxis — Thorn witnesses this distinction: the authored openings determine intended packet reachability; the kernel holds the effective rules; the Tree preserves the last confirmed operational knowledge. Observed counts may inform the keeper’s confirmation, but do not constitute confirmation themselves.
+
 A Monster is a powerful external tool whose capabilities are useful to the thicket but whose native worldview must not rule the architecture.
 
 Monsters may serve the kingdom, but should not rule it.
@@ -1762,6 +1774,12 @@ Monsters may serve the kingdom, but should not rule it.
 A Monster is too central when the thicket must explain itself in the Monster’s language.
 
 A Steward may fail without making the Monster sovereign.
+
+A Steward may leave its Monster a bounded, self-expiring instruction that returns it to a declared state when the Steward cannot act. Executing that instruction is not sovereignty.
+
+The conditions under which protection begins, persists, expires, and ceases, and the direction of failure, belong to the Steward’s declared operational responsibility. A protection must not be described as invariant beyond the conditions under which it is maintained.
+
+Praxis — Thorn’s reported confirmed rules survive the Steward process dying, while an unconfirmed generation may expire toward the earlier open state. Protection is absent before first birth after reboot in the reported arrangement. This witnesses conditional process-independent protection, not unconditional habitat protection.
 
 ---
 
@@ -1794,6 +1812,8 @@ Precious fruits are preserved.
 Useful failure becomes compost.
 
 A resilient system knows what remains true after failure.
+
+A Steward must know what remains when it can no longer act.
 
 Unneeded resilience mechanisms are themselves failure surfaces.
 
@@ -1851,6 +1871,8 @@ This means: do not defend every individual business narrative separately. Protec
 A hostile actor should not be able to couple to canonical truth, lifecycle truth, topology, validation gradients, session gradients, or domain semantics through the real membrane.
 
 Security in TWM is capability shaping before exposure, not access filtering after exposure.
+
+A Firewall Steward may mechanically restrict the reachability of network crossings according to declared form. Such restriction supports the Membrane but does not replace it. Reachability does not establish identity, authority, epistemic sufficiency, or Capability. The packet layer may enforce a habitat constraint without becoming the security judgment.
 
 Topology is not cryptographic independence.
 
@@ -2101,13 +2123,17 @@ It acts toward the child through the Symbiont that locally tends that child's vi
 Recursive locality follows:
 
 - each Thicket has its own Demiurge;
-- a child Thicket's Demiurge may participate as a Symbiont of the parent Thicket;
+- a child Thicket's Demiurge may participate in the parent through a declared Membrane relation while remaining native to the child;
 - local viability belongs to the local Demiurge;
 - coordination among several child worlds belongs to the parent Thicket.
 
 The local Demiurge may decide how to preserve its own world within granted resources.
 
 The parent Thicket may decide which child worlds should receive resources, sleep, wake, be born, be promoted, be retired, or cease to exist.
+
+Sovereignty over one’s world does not imply sovereignty over the habitat in which that world lives. Where several Thickets inhabit a shared host, responsibility for shared resources and outward reachability may belong to a governing Thicket by declared arrangement. It does not confer authority over their internal Truth. A child retains authority over its Membrane relations within the conditions lawfully available to it.
+
+A child may declare a crossing that the habitat does not make reachable. Equally, a habitat may permit reachability without the child admitting participation. A host is not necessarily owned by a root ToT. An unauthored listener is a discrepancy between declaration and observation, not by itself proof of illegitimacy, hostility, or foreign membership.
 
 A child Demiurge must not silently convert parent policy into local omnipotence.
 
@@ -2172,6 +2198,12 @@ A dream may be used to:
 - discover consequences of a proposed restoration, migration, or change.
 
 Dreaming is not merely another name for testing or CI.
+
+A Drill explores a proposed behavior while restricting its consequences within an existing world. Dreaming explores a possible world by temporarily bringing that world into being. A Drill may occur within a Dream, but not every Drill is a Dream.
+
+A Drill must declare the consequences it permits and those it excludes, and preserve the existing world’s authority and boundary. Non-destructive intended behavior is not equivalent to isolation: actual Capabilities, credentials, disclosures, and effects remain relevant.
+
+Praxis — Thorn’s counting-only run on the waking host was a Drill, not a Dream. It touched live kernel state and held a live Tree key; the absence of packet dropping did not establish a separate Thicket.
 
 Its architectural property is stronger: the proposed world is actually inhabited as a bounded child Thicket with its own Demiurge and lifecycle.
 
@@ -2243,7 +2275,7 @@ Mycelium roots relation inside a Thicket.
 
 Fog carries possible rooting between Thickets.
 
-## Praxis — Ontology
+## Praxis — Ontos
 
 The GP/Janet `twm` runtime is the present executable reference field of TWM ontology.
 
@@ -2255,13 +2287,13 @@ It keeps the ontology answerable to life.
 
 ---
 
-# III. Epistemy — How the Thicket Knows Enough
+# III. Episteme — How the Thicket Knows Enough
 
 The Source Field is wider than what the Thicket knows.
 
 The Information Field begins where relevance becomes shaped.
 
-Epistemy governs how shaped information becomes Truth, Shadow, expectation, warrant, refusal, memory, or consequence-bearing grounds.
+Episteme governs how shaped information becomes Truth, Shadow, expectation, warrant, refusal, memory, or consequence-bearing grounds.
 
 The relevant question is not whether the organism knows everything.
 
@@ -2608,13 +2640,9 @@ A Tree is a runtime actor first and a persisted trace second.
 
 Authority, not durability, makes a Tree.
 
-Therefore there may be Root Trees, Private Trees, Community Trees, Collector Trees, and Ephemeral Trees.
+There is exactly one Tree per Thicket. Root, private, community, collector, and ephemeral are not kinds of Tree within a Thicket. Privacy, aggregation, visibility, and restricted participation belong to the domain and its lawful Shadows, SmallWorlds, and Capabilities. A separately sovereign domain may warrant a separate Thicket with its own Tree. A Tree may be rebuildable or live in a temporary Thicket without becoming a different kind of Tree.
 
-A Collector Tree may be rebuildable and still authoritative for its declared aggregated domain.
-
-An Ephemeral Tree may be short-lived and still a Tree if it decides truth within its declared scope.
-
-Canonical domain truth roots in Trees.
+Canonical domain Truth roots in the Tree of its Thicket.
 
 A Tree is the internal process tree of the thicket.
 
@@ -2675,11 +2703,9 @@ The Tree grants lawful ways to perceive and change truth.
 
 The Tree is therefore a capability-shaping authority, not a raw data source.
 
-A Tree is too large when it decides facts whose authority, lifecycle, invariants, access rules, or failure semantics should evolve independently.
+A Tree may reveal that its Thicket is too broadly bounded when it decides facts whose authority, lifecycle, invariants, access rules, or failure semantics should evolve independently. Size alone is not the problem. Mixed authority is the problem.
 
-Size alone is not the problem. Mixed authority is the problem.
-
-A Tree is too small when facts requiring one authoritative acceptance are split across multiple Trees, forcing hidden coordination outside declared authority.
+Conversely, facts requiring one authoritative acceptance must not be split across Thickets in a way that forces hidden coordination outside declared authority. Neither pressure justifies several Trees inside one Thicket. Reconsider the Thicket boundary or the internal form of its Tree.
 
 Smallness alone is not the virtue. Declared authority is the virtue.
 
@@ -3185,13 +3211,17 @@ Augur reads whether the Avatar is truly gone.
 
 The stop horizon should consider Posture and context.
 
+A stop horizon must identify what stops and what continuity survives. An interaction organ or session may leave while its Symbiont, Avatar, and authoritative work remain. Cheap provisional state may be deliberately abandoned when its preservation would cost more than its reconstruction, subject to declared expectations about loss.
+
+Praxis — an interaction surface may use a cheap local inactivity threshold based on human interaction rather than machinery-generated traffic. Its departure and a guarded Symbiont’s sleep are different consequences. A fixed threshold is a practical simplification, not a universal epistemic law.
+
 A brief phone session with one completed task may justify a short timeout.
 
 A desktop session with recent activity, an open Todo, or an unfinished draft may require a longer one.
 
 Authentication expiry and workspace destruction are different concerns.
 
-A renewed login should be able to return Avatar to preserved work rather than an empty state.
+A renewed login should be able to return Avatar to work whose continuity is intended to be preserved; this does not require retaining every deliberately disposable provisional draft.
 
 #### Architectural separation
 
@@ -3562,7 +3592,7 @@ Avatar carries Telos.
 
 ---
 
-## Praxis — Epistemy
+## Praxis — Episteme
 
 Augur, Oracle, Baskak, Yarlyk, provenance, grounds, burden, and epistemic temperature are expected to acquire increasingly precise executable forms.
 
@@ -3580,7 +3610,7 @@ Praxis must determine which epistemic distinctions earn machinery.
 
 # IV. Canon Discipline — How TWM Remains Alive
 
-The following sections do not constitute a fourth domain beside Telos, Ontology, and Epistemy.
+The following sections do not constitute a fourth domain beside Telos, Ontos, and Episteme.
 
 They describe how TWM cultivates, tests, transmits, revises, canalises, and composts its own form.
 
@@ -3761,19 +3791,19 @@ A concept may participate in many layers, but its full definition should have on
 
 Other occurrences should reveal relation, not redefine the concept.
 
-Telos, Ontology, and Epistemy are distinctions of inquiry, not sealed compartments.
+Telos, Ontos, and Episteme are distinctions of inquiry, not sealed compartments.
 
 Some concepts exist specifically at their seams.
 
 Benefit joins Telos to consequence.
 
-Posture joins Ontology to current conditions.
+Posture joins Ontos to current conditions.
 
-Shadow joins Ontology to Epistemy.
+Shadow joins Ontos to Episteme.
 
 Capability joins lawful being to action.
 
-Baskak and Yarlyk join Epistemy to consequential action.
+Baskak and Yarlyk join Episteme to consequential action.
 
 Praxis tests every seam against reality.
 
@@ -3867,7 +3897,7 @@ A mechanism passes the Stakeholder Transmission Test when a domain-aware stakeho
 
 The fourth test is the Authority Mapping Test.
 
-A mechanism passes the Authority Mapping Test when its facts, fact clusters, authorities, proposers, projections, caches, effects, and canonization paths can be named without contradiction.
+A mechanism passes the Authority Mapping Test when its facts, fact clusters, authorities, proposers, projections, caches, effects, and canonization paths can be named without contradiction. It preserves exactly one Tree per Thicket without confusing domain Truth with lifecycle or other declared authority.
 
 The fifth test is the Beneficiary Orientation Test.
 
@@ -4029,11 +4059,15 @@ Does the design preserve lawful reachability rather than pretending to provide l
 
 Can several trust ceremonies inhabit one Membrane without confusing their relations, session ownership, or authority paths?
 
+Does shared transport preserve mechanical Mycelium confinement? Does shared habitat governance preserve local Truth authority, and does network reachability remain distinct from admission?
+
 ### Habitat Invariant Test
 
 If a primitive protection belongs beneath interpreting Symbionts, is it enforced mechanically without pretending to make an epistemic judgment?
 
 Does Baskak remain responsible for consequence-relative sufficiency rather than substrate possibility?
+
+Are the lifecycle conditions and failure direction of the protection explicit?
 
 ### Resurrection Evidence Test
 
@@ -4107,7 +4141,7 @@ A concept cheats when theory is detached from the runtime or beneficiary pressur
 
 A concept cheats when repeated definitions substitute for one canonical home.
 
-A concept cheats when a practical body is mistaken for the layer it serves: OPM is not Telos, `gp/twm` is not Ontology, and nolang is not Epistemy.
+A concept cheats when a practical body is mistaken for the layer it serves: OPM is not Telos, `gp/twm` is not Ontos, and nolang is not Episteme.
 
 A concept cheats when metaphor hides mechanism.
 
@@ -4126,6 +4160,18 @@ A concept cheats when easier transport is mistaken for boundaryless existence or
 A concept cheats when a lawful gateway hides the semantic fact that a boundary was crossed.
 
 A concept cheats when Monster state becomes hidden truth.
+
+A concept cheats when several Trees are introduced inside one Thicket to express scope or internal organization.
+
+A concept cheats when a public listener is treated as an exception to Mycelium locality.
+
+A concept cheats when mechanical reachability is mistaken for lawful admission or when habitat governance becomes arbitrary authority over child Truth.
+
+A concept cheats when a Drill is called a Dream merely because its intended effects are restricted.
+
+A concept cheats when a protection is called invariant outside its actual lifecycle conditions.
+
+A concept cheats when stopping an interaction surface is confused with ending the continuity of the work it serves.
 
 A concept cheats when an LLM proposal becomes execution.
 
@@ -4351,7 +4397,7 @@ A concept cheats when Oracle interpretation or Augur Divination becomes accompli
 
 Telos precedes architecture.
 
-Praxis runs through Telos, Ontology, and Epistemy.
+Praxis runs through Telos, Ontos, and Episteme.
 
 No practical body exhausts the layer it serves.
 
@@ -4365,7 +4411,7 @@ A fact is an authority-bound decidable assertion.
 
 Fact clusters are the natural units of shared authoritative acceptance.
 
-Canonical domain truth lives in Trees.
+Every Thicket has exactly one Tree, its canonical domain Truth authority. Other established authorities retain their distinct responsibilities.
 
 
 Domain truth describes what the Field means.
@@ -4386,7 +4432,7 @@ One Demiurge tends one Thicket.
 
 A Demiurge tends the conditions under which its Thicket can live.
 
-A child Thicket's Demiurge may participate as a Symbiont of its parent Thicket without surrendering the child's local boundary.
+A child Thicket's Demiurge may participate in its parent through a declared Membrane relation without surrendering the child's local boundary.
 
 Local viability belongs to the local Demiurge; coordination among child worlds belongs to the parent Thicket.
 
@@ -4421,6 +4467,14 @@ Aether carries becoming only.
 One Steward equals one executable equals one bounded operational responsibility.
 
 A Monster must not become sovereign.
+
+A Steward must know what remains when it can no longer act.
+
+Sovereignty over a world does not imply sovereignty over its habitat.
+
+A Drill restricts consequences within a world; Dreaming brings a possible world into being.
+
+A stop horizon must identify what stops and what continuity survives.
 
 A Shadow must not become authority.
 
@@ -4600,7 +4654,7 @@ It should not dissolve into philosophy.
 
 Let OPM help Benefit become visible.
 
-Let GP/Janet prove that Ontology lives.
+Let GP/Janet prove that Ontos lives.
 
 Let epistemic machinery earn its place against consequence and renewed perception.
 
@@ -4840,6 +4894,16 @@ It must not hide authority from the system.
 ---
 
 ## Operational Appendix G: Historical Revision Notes from Adversarial Clarification
+
+### 16 December 2026 — Thorn, Drill, and Interaction Continuity
+
+- Reconciled the Technical Report findings: exactly one Tree per Thicket; named movements Telos, Ontos, Episteme. Earlier historical descriptions remain provenance, not current law.
+- Accepted Thorn as a reported Praxis witness of Stewardship, mechanical reachability, and bounded Monster instructions; distinguished confirmed protection from reboot and probation conditions.
+- Distinguished Drill from Dreaming; retained the strict Mycelium locality law and rejected the public-listener exception as sufficient grounds.
+- Distinguished shared habitat governance from local Truth sovereignty and reachability from admission.
+- Extended stop-horizon discipline to interaction departure and retained the terminal handle as Praxis.
+- Other implementation vocabulary remains Praxis; no new roles or taxonomy introduced. Evidence is the programmer’s report of 16 December, not an independent rerun of tests. The idle-handle change is reported as proposed.
+- Editorial warrant: sufficient for these clarifications, not for claims of unconditional firewall protection or implementation compliance.
 
 ### November 2026 — Thicket of Thickets in Praxis
 
