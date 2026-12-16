@@ -75,3 +75,7 @@ These are the analyst's proposals and open points for the planner to bring back,
 - This repository is public: no host of the box, no secret, no one's data, in the brief, the code, the tests or the commits.
 - No release or tag; no push unless the keeper asks.
 - Commits carry `Brief: briefs/2026-12-16-demiurge-door.md`, `Drafted-by:` with the model and version, and `Refs: D-016, tots D-068`.
+
+## Note, 2026-12-16: what the keeper decided
+
+The keeper accepted both recommendations: the door is keyed with the thicket's Mycelium key (K1), and it answers the same functions as the Demiurge's Mycelium listener. D-016 is accepted. A key of the door's own (K2) and a smaller set of functions remain later decisions of their own.
