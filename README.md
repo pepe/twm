@@ -21,7 +21,8 @@ and pull requests turned off; send patches and reports to <pe@pan.earth>.
 - Janet with the event-loop fix for cancelled producers, "Unregister stream
   from EV upon closure" (#1770), released in v1.42.0. CI builds Janet's
   master branch.
-- `spork`, `jhydro`, and gp 0.5.0 or later, which `janet-pm deps` installs.
+- `spork`, `jhydro`, and gp at its release 0.6.0, the tag `bundle/info.jdn`
+  pins, which `janet-pm deps` installs.
 - For gp's native modules, a C and a C++17 compiler: MSVC on Windows, GCC
   or Clang elsewhere. twm itself is Janet only.
 
@@ -65,6 +66,11 @@ And the ones they stand on:
   saving and granting sessions, and its own `run` and `main`.
 - `twm/symbiont` — `run` and `main` around a symbiont's setup and start
   events.
+- `twm/handle` — a symbiont's view followed from a terminal: the membrane
+  functions a symbiont merges in (`membrane/funcs`), and `run` and `main`
+  for a handle that calls it once or follows its view live (`session`).
+  A live session leaves after the seconds its app gives as `:idle`
+  without a key; by default it never does.
 - `twm/guarded` — what a guarded symbiont owes the Demiurge's idle
   timeout: counting its use (`^activity`, `session/checker-with`,
   `/watching`), reporting it to the ping (`-:ping/active`), and leaving
