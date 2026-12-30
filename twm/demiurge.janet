@@ -921,19 +921,23 @@
   A peer's line is opened with the key when the peer is connected, so the
   lines to the peers already stopped go with them. The Demiurge's own
   listener was given the key when it opened, so it is closed and opened
-  again; a connection it accepted before -- the one asking for the release,
-  perhaps -- is answered to its end.
+  again, and its door with it, when it has one; a connection either
+  accepted before -- the one asking for the release, perhaps -- is
+  answered to its end.
   ```
   [psk]
   (make-event
     {:update (fn [_ state] (put state :psk psk))
      :watch
      (fn [_ state _]
-       (when-let [held ((space/held state) :rpc)
-                  listener (held :listener)]
+       (seq [space :in [state (state :demiurge/door)]
+             :when space
+             :let [held ((space/held space) :rpc)
+                   listener (get held :listener)]
+             :when listener]
          (server/close listener)
          (put held :listener nil)
-         (^space/rpc state psk (state :debug))))}
+         (^space/rpc space psk (state :debug))))}
     "take the mycelium key"))
 
 (defn- release
@@ -1313,6 +1317,40 @@
       (os/execute ["scp" "-r" (. host ":" dp "/*") dest] :p))
     (. "download to " dest)))
 
+(defn demiurge/door
+  ```
+  The door of a Demiurge as a space of its own, or nil when it has none.
+
+  Its operators reach a Demiurge at its membrane node's `:rpc`, its peers
+  at its mycelium node's. Where the two name one address, the Demiurge
+  listens once and that listener is both. Where they differ, the door is a
+  listener beside the mycelium's, so the mycelium can stay on the host
+  while operators ask from elsewhere. It answers the same functions.
+
+  The addresses are compared as host and port, or as a socket's path, and
+  no name is resolved: `localhost` and `127.0.0.1` are two addresses.
+  ```
+  [state]
+  (def {:membrane/rpc door :rpc mycelium :name name :view view} state)
+  (when (and door mycelium
+             (not (deep= (server/host-port door)
+                         (server/host-port (mycelium :url)))))
+    @{:name (. name " door")
+      :view view
+      :rpc ((update-rpc (mycelium :functions)) door)}))
+
+(define-event OpenDoor
+  ```
+  Opens the Demiurge's door, when `demiurge/door` says it has one, with the
+  thicket's mycelium key, as every handle is built with it.
+
+  Only a serving Demiurge opens it: one raised for a single session runs
+  its mycelium too, and would take the address from the one that serves.
+  ```
+  {:update (fn [_ state] (put state :demiurge/door (demiurge/door state)))
+   :watch (fn [_ {:demiurge/door door :psk psk :debug deb} _]
+            (when door (^space/rpc door psk deb)))})
+
 (def subthicket/door-operations
   ```
   What a subthicket's parent may ask of it besides `:ping` and `:stop`:
@@ -1372,6 +1410,10 @@
   SIGTERM is `Leave`, so an init system stopping it, or a box shutting
   down, takes its peers down gracefully rather than orphaning them.
 
+  Its door, when its membrane names an address other than its mycelium's,
+  opens with the rest, before its peers are up: its operators must be able
+  to ask it while its peers fail to rise. See `demiurge/door`.
+
   Raised as a subthicket -- with the relation file named in its
   environment -- it also opens its parent's door, and writes what it
   prints to stderr, because its stdout is the parent's Aether. Without
@@ -1393,7 +1435,7 @@
     (when relation (setdyn :out stderr))
     (def manager (make-manager initial-state on-error))
     (protect (os/sigaction :term (fn [&] (:transact manager Leave))))
-    (:transact manager ;events ;(if relation [(^subthicket/door relation)] []))
+    (:transact manager ;events OpenDoor ;(if relation [(^subthicket/door relation)] []))
     (:await manager)))
 
 (defmacro demiurge/main

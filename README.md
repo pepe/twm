@@ -56,7 +56,9 @@ The five a Thicket is built from:
   initial state.
 - `twm/demiurge` — the lifecycle authority. Births, supervises,
   heart-checks, restarts, builds, deploys, and releases Symbionts; runs
-  test suites against a freshly born Tree. Owns lifecycle truth, never
+  test suites against a freshly born Tree. Answers its operators on a door
+  of its own when its membrane node names an `:rpc` other than its
+  mycelium node's (`demiurge/door`). Owns lifecycle truth, never
   business truth. Project specifics reach it through state
   (`:config`, `:nav/symbiont`), never through imports.
 
