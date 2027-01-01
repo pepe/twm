@@ -1,6 +1,7 @@
 (use spork/test)
 (import ../twm/thicket :prefix "")
 (import ../twm/demiurge :prefix "")
+(import ../twm/navigation :prefix "")
 (import spork/path)
 (import gp/net/rpc)
 
@@ -17,7 +18,8 @@
 (def base (+ 21000 (* 10 (math/floor (* 300 (math/random))))))
 (def psk/top "top-psk-top-psk-top-psk-top-psk-")
 (def ports {:parent (+ base 1) :child (+ base 2) :sleeper (+ base 3)
-            :door (+ base 4) :top (+ base 5) :middle-door (+ base 6)})
+            :door (+ base 4) :top (+ base 5) :middle-door (+ base 6)
+            :operators (+ base 7) :elsewhere (+ base 8)})
 (defn at [k] (string "localhost:" (ports k)))
 
 (defn rm-tree
@@ -513,5 +515,134 @@
 (os/proc-wait parent)
 (assert (not (string/find "did not exit" (parent-log))) "without anyone killed")
 (end-suite)
+
+# A Demiurge whose membrane names another address than its mycelium listens
+# on both: its operators on the one, its peers on the other.
+(defn door-config
+  "The child's configuration with its door at `door`, its mycelium at `mycelium` under `psk`."
+  [door &opt mycelium psk]
+  (default mycelium (at :child))
+  (default psk psk/child)
+  (merge child-config
+         {:mycelium {:psk psk
+                     :nodes {:demiurge {:rpc mycelium :peers [:sleeper]}
+                             :sleeper {:rpc (at :sleeper) :peers []}}}
+          :membrane {:nodes {:demiurge {:rpc door}}}
+          :handles {:dmc {:entry "dmc.janet" :reaches :demiurge}}}))
+
+(defn call-at
+  "Calls `method` at the address `url` with `psk`, or returns the failure."
+  [url psk method & args]
+  (def [host port] (server/host-port url))
+  (def [ok answer]
+    (protect
+      (def c (rpc/client host port "test" psk))
+      (defer (:close c) (ev/with-deadline 5 (method c ;args)))))
+  (if ok answer [:failed answer]))
+
+(defn answers? [url psk] (= :pong (call-at url psk :ping)))
+(defn refuses? [url psk] (match (call-at url psk :ping) [:failed _] true))
+
+(defn write-child [config]
+  (spit (path/join child-dir "conf.jdn") (string/format "%j" config)))
+
+(defn raise-child
+  "Raises the child by itself from `config`, and waits for its door."
+  [config]
+  (lay-out)
+  (os/mkdir (path/join child-dir "_release"))
+  (write-child config)
+  (def child (spawn-demiurge child-dir))
+  (def door (get-in config [:membrane :nodes :demiurge :rpc]))
+  (assert (eventually |(answers? door psk/child)) "the door answers its operators")
+  child)
+
+(defn own-log [] (string (get logs child-dir "")))
+
+(start-suite :demiurge-door-config)
+(defn door-of [config]
+  (demiurge/door ((=<> (=>symbiont/initial-state :demiurge)
+                       (>update :rpc (update-rpc rpc-funcs))) config)))
+(assert (= (at :operators) (get-in (door-of (door-config (at :operators))) [:rpc :url]))
+        "a membrane naming another address is a door")
+(assert (nil? (door-of child-config)) "one naming the mycelium's is none")
+(assert (nil? (door-of (merge child-config {:membrane {:nodes {}}}))) "nor is a membrane without the Demiurge")
+(assert (nil? (door-of (door-config "unix:/tmp/a.sock" "unix:/tmp/a.sock"))) "one socket is one listener")
+(assert (door-of (door-config (at :operators) "unix:/tmp/a.sock")) "a socket and a port are two")
+(end-suite)
+
+(start-suite :demiurge-door)
+(def config (door-config (at :operators)))
+(def child (raise-child config))
+(assert (eventually |(answers? (at :child) psk/child)) "and the mycelium its peers")
+(assert (refuses? (at :operators) psk/parent) "the door refuses another key")
+(assert (refuses? (at :child) psk/parent) "and so does the mycelium")
+(assert (= (call-at (at :child) psk/child :state) (call-at (at :operators) psk/child :state))
+        "both answer the same")
+(def handle ((=>handle/initial-state :dmc) config))
+(assert (= (at :operators) (handle :rpc)) "a handle built as ever is given the door")
+(assert (= (call-at (at :child) psk/child :state) (call-at (handle :rpc) (handle :psk) :state))
+        "and is answered there")
+
+(call-at (at :operators) psk/child :run-peers)
+(assert (eventually |(answers? (at :sleeper) psk/child)) "peers are raised through the door")
+(defn ended
+  "The receipt of operation `id` once it has ended, asked at the door with `psk` or `other`."
+  [id psk other]
+  (var receipt nil)
+  (eventually |(do (set receipt (call-at (at :operators) psk :operation id))
+                   (when (match receipt [:failed _] true)
+                     (set receipt (call-at (at :operators) other :operation id)))
+                   (index-of (get receipt :status) [:completed :failed])) 30)
+  receipt)
+(write-child (door-config (at :operators) (at :child) psk/new))
+(def asked (call-at (at :operators) psk/child :release :reconfigure))
+(assert (= :completed (get (ended (get asked :id) psk/new psk/child) :status))
+        "a release with a new key, asked at the door, completes")
+(assert (answers? (at :operators) psk/new) "the door takes the new key")
+(assert (answers? (at :child) psk/new) "with the mycelium")
+(assert (refuses? (at :operators) psk/child) "the door refuses the old")
+(assert (refuses? (at :child) psk/child) "and so does the mycelium")
+(assert (eventually |(answers? (at :sleeper) psk/new)) "the peer is raised under the new one")
+
+(write-child (door-config (at :elsewhere) (at :child) psk/new))
+(def asked (call-at (at :operators) psk/new :release :reconfigure))
+(def refused (ended (get asked :id) psk/new psk/new))
+(assert (= :failed (get refused :status)) "a door elsewhere is refused")
+(assert (string/find "membrane/rpc" (string (get refused :failure))) "naming what only a restart changes")
+(assert (answers? (at :operators) psk/new) "and the door stays where it was")
+
+(assert (= :ok (call-at (at :operators) psk/new :stop)) "the door takes a stop")
+(assert (= 0 (os/proc-wait child)) "and the Demiurge exits cleanly")
+(assert (not (some up? [(ports :operators) (ports :child) (ports :sleeper)])) "leaving nothing listening")
+(end-suite)
+
+(start-suite :demiurge-one-listener)
+(def child (raise-child child-config))
+(call (ports :child) psk/child :stop)
+(assert (= 0 (os/proc-wait child)))
+(assert (= 1 (length (string/find-all "Starting demiurge" (own-log)))) "one address is listened on once")
+(assert (not (string/find "demiurge door" (own-log))) "and there is no door")
+(end-suite)
+
+(unless (= :windows (os/which))
+  # A socket's path is at most 103 bytes, and its folder its owner's alone.
+  (def sockets (string "/tmp/twm-door-" (os/getpid)))
+  (os/mkdir sockets)
+  (os/chmod sockets 8r700)
+  (defn socket [name] (string "unix:" sockets "/" name ".sock"))
+  (start-suite :demiurge-door-sockets)
+  (each [door mycelium] [[(at :operators) (socket "mycelium")]
+                         [(socket "door") (at :child)]
+                         [(socket "door") (socket "mycelium")]]
+    (def child (raise-child (door-config door mycelium)))
+    (assert (eventually |(answers? mycelium psk/child)) (string "the mycelium answers at " mycelium))
+    (assert (refuses? door psk/parent) (string "the door at " door " refuses another key"))
+    (call-at door psk/child :stop)
+    (assert (= 0 (os/proc-wait child)) "a stop at the door ends it")
+    (assert (empty? (filter |(string/has-suffix? ".sock" $) (os/dir sockets)))
+            "and its sockets go with it"))
+  (end-suite)
+  (rm-tree sockets))
 
 (rm-tree root)
