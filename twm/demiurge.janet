@@ -51,9 +51,33 @@
   `:build-path` its checkout, `:conf` its configuration (`conf.jdn` in the
   checkout when left out), `:environment` the Janet environment it runs
   in, and `:log` the file its stderr goes to.
+
+  `:account` raises it under an account of its own: the words that run a
+  command as that account, such as `["doas" "-n" "-u" "<name>"]`. What
+  the account may read is then the host's to say, and so is what those
+  words may run; see `subthicket/command`. They must end by becoming the
+  command, as `doas` does: words that stay in front of it, as `sudo`
+  does, would take the signals meant for the subthicket. "Account" is a
+  provisional word, not the Canon's.
   ```
   [state peer]
   (get (peer/config state peer) :subthicket))
+
+(defn subthicket/account
+  ```
+  The words that run a command as the account of the subthicket `sub`, or
+  nil when it runs as its parent does.
+
+  Words that say nothing are refused rather than taken for none: the
+  subthicket would run as its parent, and nobody would know.
+  ```
+  [sub]
+  (when-let [account (get sub :account)]
+    (assert (and (indexed? account) (not (empty? account)) (all present-string? account))
+            "A subthicket's :account must be the words that run a command as it")
+    (assert (not= :windows (os/which))
+            "A subthicket's :account is not supported on Windows, which has no such change of account")
+    account))
 
 (def subthicket/defaults
   ```
@@ -197,9 +221,73 @@
 (def subthicket/variable
   ```
   The environment variable naming the relation file of a Demiurge raised
-  as a subthicket. Its absence is how a Demiurge knows it has no parent.
+  as a subthicket, or holding the relation itself for one with an account
+  of its own. Its absence is how a Demiurge knows it has no parent.
   ```
   "TWM_PARENT")
+
+(defn- subthicket/relation
+  ```
+  The relation `subthicket/variable` tells this Demiurge, or nil when it
+  has no parent. The variable is dropped once read, so that nothing this
+  Demiurge runs inherits it.
+  ```
+  []
+  (when-let [told (os/getenv subthicket/variable)]
+    (os/setenv subthicket/variable nil)
+    (parse (if (string/has-prefix? "{" told) told (slurp told)))))
+
+(defn subthicket/command
+  ```
+  The command that runs the Demiurge of the subthicket `sub` as its
+  account, without the words of the `:account` themselves.
+
+  A host that allows a parent only this command must match it word for
+  word, so it is made here alone, from `sub` alone, and holds no secret:
+  every account may read a command line. Besides it, the host lets the
+  parent run `kill` as the account, and the one variable
+  `subthicket/variable` through.
+
+  All that is the subthicket's own is touched by its account and not by
+  its parent: its checkout is entered, its log opened and its
+  environment's `bin` put first in `PATH` only here. Put there by the
+  parent, a `doas` planted in that `bin` would be run as the parent.
+  ```
+  [sub]
+  (def {:build-path bp :conf conf :environment ep :log log} sub)
+  (assert (present-string? bp) "A subthicket needs a :build-path")
+  ["/bin/sh" "-c"
+   `cd "$1" && { [ -z "$2" ] || exec 2>>"$2"; } && PATH="$3$PATH" && export PATH && shift 3 && exec env "$@"`
+   "sh" bp (if log (path/abspath log) "") (if ep (string (path/join ep "bin") ":") "")
+   (string "CONF=" (or conf (path/join bp "conf.jdn")))
+   (string supervised/variable "=1")
+   ;(if ep [(string "JANET_PATH=" ep)] [])
+   (if ep (path/join ep "bin" "janet") (dyn *executable* "janet"))
+   (path/join bp "demiurge.janet")])
+
+(defn- subthicket/spawn-as
+  ```
+  Raises the subthicket `peer` of `sub` under its `account`, with the
+  inherited `env`.
+
+  The relation itself goes in `subthicket/variable`, since the account
+  could not read a file only its parent can, and a file both can read is
+  one more place to keep a key. An environment is read only by its own
+  account.
+
+  The subthicket watches its parent by its stdin, which it opens again;
+  see `supervisor/arm`. The pipe is the parent's, so the parent lets
+  others read it first. No third account reaches it: it has no name but
+  in the two processes holding it.
+  ```
+  [state peer sub account env]
+  (def relation {:name peer :parent (state :name)
+                 :rpc (peer/url state peer)
+                 :psk (subthicket/psk (state :psk) peer)
+                 :socket-mode 8r660})
+  (os/spawn ["/bin/sh" "-c" `chmod o+r /dev/stdin; exec "$@"` "sh"
+             ;account ;(subthicket/command sub)]
+            :pe (put env subthicket/variable (jdn/render relation))))
 
 (defn- subthicket/spawn
   ```
@@ -278,7 +366,9 @@
       # The parent of this Demiurge is not the parent of its peers.
       (put env subthicket/variable nil)
       (if-let [sub (peer/subthicket state peer)]
-        (subthicket/spawn state peer sub env)
+        (if-let [account (subthicket/account sub)]
+          (subthicket/spawn-as state peer sub account env)
+          (subthicket/spawn state peer sub env))
         (os/spawn cmd fs (put env "CONF" (peer/spit-conf state peer)))))))
 
 (defn ^save-sha
@@ -351,6 +441,23 @@
           (unless ok (produce (log "Cannot return " peer " to " guardian ": " err))))))
     (. "return place of " peer)))
 
+(defn- peer/signal
+  ```
+  Sends `signal`, `:kill` or `:term`, to the process `proc` of `peer`, and
+  raises when it could not be sent.
+
+  A process under an account of its own takes no signal from its parent's,
+  so it is sent as that account.
+  ```
+  [state peer proc signal]
+  (if-let [account (subthicket/account (peer/subthicket state peer))]
+    (assert (zero? (os/execute [;account "kill" ({:kill "-KILL" :term "-TERM"} signal)
+                                (string (proc :pid))] :p))
+            (. "its account could not send " signal))
+    (if (= :kill signal)
+      (os/proc-kill proc)
+      (os/proc-kill proc false signal))))
+
 (defn ^peer/insist
   "Bounds departure of the captured process; its observer alone confirms exit."
   [peer &opt generation]
@@ -363,7 +470,7 @@
         (when (and current (or (not asked) (= asked current))
                    (lifecycle/current? state peer generation))
           (produce (log peer " did not exit; ending generation " generation))
-          (def [ok err] (protect (os/proc-kill current)))
+          (def [ok err] (protect (peer/signal state peer current :kill)))
           (unless ok (produce (log "Cannot end " peer ": " err))))))
     (. "insist " peer)))
 
@@ -375,10 +482,10 @@
   Not on Windows, where there is no SIGTERM to send, only a kill, and
   `^peer/insist` is the one to kill.
   ```
-  [peer]
+  [state peer]
   (def proc (peer/running peer))
   (when (and proc (not= :windows (os/which)))
-    (first (protect (os/proc-kill proc false :term)))))
+    (first (protect (peer/signal state peer proc :term)))))
 
 (defn ^peer/stop
   "Requests departure without releasing ownership before the process is reaped."
@@ -397,7 +504,7 @@
               (def [ok err] (protect (:stop (client/reopened pc))))
               (unless ok
                 (produce (log "Stop request for " peer " failed: " err))
-                (when (and sub (subthicket/terminate peer))
+                (when (and sub (subthicket/terminate state peer))
                   (produce (log "Asked " peer " to go by SIGTERM instead"))))
               (protect (:close pc)))))] )}
     (. "stop peer " peer)))
@@ -543,7 +650,7 @@
                                  (string/has-prefix? "Aether stream ended" failure)))
            (when proc
              # An invalid Aether frame is not allowed to strand its owner.
-             (unless (or ok ordinary-eof) (protect (os/proc-kill proc)))
+             (unless (or ok ordinary-eof) (protect (peer/signal state group proc :kill)))
              # Spawn never uses :x: a nonzero exit is data, not an exception
              # that skips cleanup. Exactly this observer waits on the handle.
              (set exit-code (os/proc-wait proc))
@@ -1375,7 +1482,7 @@
   state's `:door/operations` what of its own its parent may ask besides.
   ```
   [relation]
-  (def {:rpc url :psk psk} relation)
+  (def {:rpc url :psk psk :socket-mode mode} relation)
   (make-watch
     (fn [_ state _]
       (def own (get-in state [:rpc :functions] {}))
@@ -1387,7 +1494,8 @@
                            [(log "The parent asks the thicket to go") Leave])}))
       (^rpc url functions psk (. (state :name) " parent door") (state :debug) nil
             (make-watch [(^aether @{:op :ready}) (^supervisor/watch Leave)]
-                        "ready for the parent")))
+                        "ready for the parent")
+            mode))
     "parent door"))
 
 (defn demiurge/run
@@ -1414,7 +1522,7 @@
   opens with the rest, before its peers are up: its operators must be able
   to ask it while its peers fail to rise. See `demiurge/door`.
 
-  Raised as a subthicket -- with the relation file named in its
+  Raised as a subthicket -- with its relation told in its
   environment -- it also opens its parent's door, and writes what it
   prints to stderr, because its stdout is the parent's Aether. Without
   one it is exactly the Demiurge it has always been.
@@ -1430,8 +1538,7 @@
     (eprint "Another Demiurge already serves " dp ": " claim)
     (os/exit 3))
   (defer (when claim (ownership/release claim))
-    (def relation-file (os/getenv subthicket/variable))
-    (def relation (when relation-file (parse (slurp relation-file))))
+    (def relation (subthicket/relation))
     (when relation (setdyn :out stderr))
     (def manager (make-manager initial-state on-error))
     (protect (os/sigaction :term (fn [&] (:transact manager Leave))))

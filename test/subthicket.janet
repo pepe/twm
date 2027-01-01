@@ -645,4 +645,224 @@
   (end-suite)
   (rm-tree sockets))
 
+# A child under an account of its own. What the account changes is who may
+# touch what, so the words are tried twice: with words that change nothing,
+# which every host allows, and with a real account where the host lets us.
+(start-suite :account-words)
+(def block {:build-path "/srv/child" :conf "/srv/child/other.jdn"
+            :environment "/srv/env" :log "/srv/data/demiurge.log"})
+(let [command (subthicket/command block)
+      bare (subthicket/command {:build-path "/srv/child"})]
+  (assert (deep= ["/bin/sh" "-c"] (tuple/slice command 0 2)) "the command is a shell's, which changes the folder")
+  (assert (not (string/find "\n" (command 2))) "on one line, as a host's rule must name it")
+  (assert (index-of "CONF=/srv/child/other.jdn" command) "it names the configuration")
+  (assert (index-of "JANET_PATH=/srv/env" command) "and the environment")
+  (assert (index-of (string supervised/variable "=1") command) "and that the child is supervised")
+  (assert (deep= command (subthicket/command (merge block {:account ["doas" "-u" "x"]})))
+          "the words of the account are not part of it")
+  (assert (= "" (bare 5)) "a child without a :log opens none")
+  (assert (not (some |(string/has-prefix? "JANET_PATH=" $) bare)) "nor is one without an :environment given any"))
+(assert (nil? (subthicket/account block)) "a child that names no account has none")
+(each wrong [[] [""] "doas" [:doas] {:user "x"}]
+  (assert-error (string/format "an :account of %j is refused" wrong)
+                (subthicket/account (merge block {:account wrong}))))
+(if (= :windows (os/which))
+  (let [[ok err] (protect (subthicket/account (merge block {:account ["env"]})))]
+    (assert (not ok) "on Windows every :account is refused")
+    (assert (string/find "Windows" err) "saying why"))
+  (assert (deep= ["env"] (subthicket/account (merge block {:account ["env"]}))) "elsewhere the words are taken"))
+(end-suite)
+
+(unless (= :windows (os/which))
+  (def place
+    "Where these thickets stand: short, for their sockets, and where another account can enter."
+    (string "/tmp/twm-account-" (os/getpid)))
+  (defn in-place [& parts] (string/join [place ;parts] "/"))
+  (def door-url (string "unix:" (in-place "doors" "child.sock")))
+  (def door-key (subthicket/psk psk/parent :child))
+  (def quiet (file/open "/dev/null" :w))
+
+  (defn runs?
+    "Whether `command` succeeds, whatever it says."
+    [command]
+    (zero? (os/execute command :p {:out quiet :err quiet})))
+
+  (defn said
+    "What `command` writes to stdout."
+    [command]
+    (def p (os/spawn command :p {:out :pipe :err quiet}))
+    (def out (:read (p :out) :all))
+    (os/proc-wait p)
+    (string (or out "")))
+
+  (defn lay-out-account
+    ```
+    A parent and a child that runs by the words `account`. The child's
+    folder is made by the account and closed to everyone else; the parent's
+    is closed to the account. The child's environment has a `doas` and a
+    `chmod` of its own, which say so when they are run.
+    ```
+    [account shutdown]
+    (os/mkdir place)
+    (os/chmod place 8r777)
+    (def staged (in-place "staged"))
+    (def child (in-place "child"))
+    (def parent (in-place "parent"))
+    (each d [staged parent (in-place "parent" "data") (in-place "doors")
+             (in-place "staged" "data") (in-place "staged" "env") (in-place "staged" "env" "bin")]
+      (os/mkdir d))
+    (os/chmod parent 8r700)
+    # A socket made here takes this folder's group, which is the parent's.
+    (assert (runs? ["chmod" "2773" (in-place "doors")]))
+    (assert (runs? ["cp" "-r" twm-source (in-place "staged" "twm")]))
+    (def far (string/replace-all "\\" "/" (path/relpath child-dir twm-source)))
+    (defn near [script] (string/replace-all (string "(import " far) "(import ./twm" script))
+    (spit (in-place "staged" "demiurge.janet") (near (demiurge-script child-dir)))
+    (spit (in-place "staged" "sleeper.janet")
+          (string "(spit \"told\" (string/format \"%j\" (os/getenv \"TWM_PARENT\")))\n"
+                  (near (sleeper-script child-dir))))
+    (spit (in-place "staged" "conf.jdn")
+          (string/format "%j" (merge child-config
+                                     {:deploy {:host "localhost" :build-path child
+                                               :release-path (string child "/_release")
+                                               :data-path (string child "/data")}})))
+    (each f (os/dir (dyn *syspath*))
+      (unless (= "bin" f) (os/symlink (path/join (dyn *syspath*) f) (in-place "staged" "env" f))))
+    (os/symlink (string/trim (said ["sh" "-c" `command -v "$1"` "sh" (dyn *executable* "janet")]))
+                (in-place "staged" "env" "bin" "janet"))
+    (each planted ["doas" "chmod"]
+      (def file (in-place "staged" "env" "bin" planted))
+      (spit file (string "#!/bin/sh\necho " planted " > " (in-place "planted") "\n"))
+      (os/chmod file 8r755))
+    (assert (runs? [;account "sh" "-c" `umask 077 && cp -R "$1" "$2"` "sh" staged child])
+            "the account lays out its own folder")
+    (spit (in-place "parent" "demiurge.janet") (demiurge-script parent))
+    (spit (in-place "parent" "conf.jdn")
+          (string/format "%j"
+            (merge parent-config
+                   {:deploy {:host "localhost" :build-path parent
+                             :release-path (string parent "/_release")
+                             :data-path (string parent "/data")}
+                    :mycelium {:psk psk/parent
+                               :nodes {:demiurge {:rpc (at :parent) :peers [:child]}
+                                       :child {:rpc door-url}}}
+                    :symbionts (merge (parent-config :symbionts)
+                                      {:child {:entry "demiurge.janet" :shutdown shutdown
+                                               :subthicket {:build-path child :run-peers true
+                                                            :environment (string child "/env")
+                                                            :log (string child "/data/demiurge.log")
+                                                            :account account}}})})))
+    parent)
+
+  (defn clear-account [account]
+    (runs? [;account "rm" "-rf" (in-place "child") (in-place "doors" "child.sock")])
+    (runs? ["rm" "-rf" place]))
+
+  (defn account-suites
+    "What a child raised by the words `account` does; `other?` when they change the account."
+    [account other?]
+    (def parent-dir (in-place "parent"))
+    (defn childs [& parts] (string/trim (said [;account "cat" (in-place "child" ;parts)])))
+    (defn herd [] [(scan-number (childs "pid")) (scan-number (childs "sleeper.pid"))])
+    # A signal to another account's process is refused, dead or alive, so
+    # every question and every signal is the account's own.
+    (defn signal [s pid] (runs? [;account "kill" s (string pid)]))
+    (defn gone? [pids] (not (some |(signal "-0" $) pids)))
+    (defn log-of-parent [] (string (get logs parent-dir "")))
+    (defn says? [text] (string/find text (log-of-parent)))
+    (defn raise [&opt shutdown]
+      (default shutdown 30)
+      (lay-out-account account shutdown)
+      (def parent (spawn-demiurge parent-dir))
+      (assert (eventually |(up? (ports :parent))) "the parent rises")
+      (call (ports :parent) psk/parent :run-peers)
+      (assert (eventually |(answers? door-url door-key)) "the child rises and its parent reaches it")
+      (assert (eventually |(up? (ports :sleeper))) "and the child raises its own peer")
+      parent)
+    (defn stop [] (call (ports :parent) psk/parent :stop))
+
+    (defer (clear-account account)
+      (def parent (raise))
+      (def pids (herd))
+      (assert (= 8r660 (os/stat (in-place "doors" "child.sock") :int-permissions)) "its door is 0660")
+      (assert (refuses? door-url psk/parent) "and refuses the parent's own key")
+      (assert (not (os/stat (in-place "parent" "data" "subthickets"))) "no file tells the child its key")
+      (assert (= "nil" (childs "told")) "and its peer does not inherit it")
+      (assert (string/find "Starting" (childs "data" "demiurge.log")) "it writes its own log")
+      (assert (not (os/stat (in-place "planted")))
+              "nothing in the child's environment is run by its parent")
+      (when other?
+        (each file ["pid" "sleeper.pid"]
+          (def owner (get (peg/match '(* (thru :s+) (thru :s+) (<- :d+)) (said [;account "ls" "-ln" (in-place "child" file)])) 0))
+          (assert (not= owner (string/trim (said ["id" "-u"]))) (string file " was written by another account"))
+          (assert (= owner (string/trim (said [;account "id" "-u"]))) "by the child's"))
+        (assert (not (runs? [;account "cat" (in-place "parent" "conf.jdn")])) "it cannot read its parent's configuration")
+        (assert (not (runs? [;account "ls" (in-place "parent" "data")])) "nor its data")
+        (assert (not (runs? ["ls" (in-place "child")])) "nor its parent the child's")
+        (def third ["doas" "-n" "-u" "daemon"])
+        (when (runs? [;third "true"])
+          (def connect (string/format "(net/connect :unix %j)" (in-place "doors" "child.sock")))
+          (def janet (in-place "staged" "env" "bin" "janet"))
+          (assert (runs? [janet "-e" connect]) "the parent's account connects to the door")
+          (assert (not (runs? [;third janet "-e" connect])) "a third account does not")))
+      (stop)
+      (assert (eventually |(gone? pids) quick) "stopping the parent ends the child and its peer")
+      (assert (= 0 (os/proc-wait parent)) "and the parent exits cleanly")
+      (assert (says? "child generation 1 exited: 0") "the child left by itself")
+      (assert (not (says? "did not exit")) "nobody was killed"))
+
+    (defer (clear-account account)
+      (def parent (raise))
+      (def [first-child first-sleeper] (herd))
+      (signal "-KILL" first-child)
+      (assert (eventually |(gone? [first-child first-sleeper]) quick) "a killed child's peer leaves")
+      (assert (eventually |(let [[c s] (herd)]
+                             (and c s (not= c first-child) (not= s first-sleeper) (up? (ports :sleeper)))) 60)
+              "and the child comes back whole")
+      (def pids (herd))
+      (kill (pid-of (in-place "parent" "pid")))
+      (os/proc-wait parent)
+      (assert (eventually |(gone? pids) quick) "a killed parent's child leaves, and its peer with it"))
+
+    (defer (clear-account account)
+      (def parent (raise))
+      (def pids (herd))
+      (signal "-STOP" (first pids))
+      (stop)
+      (assert (eventually |(says? "Asked child to go by SIGTERM instead") quick)
+              "a child that cannot answer is asked by SIGTERM")
+      (signal "-CONT" (first pids))
+      (assert (eventually |(gone? pids) quick) "and goes")
+      (os/proc-wait parent)
+      (assert (not (says? "did not exit")) "without being killed"))
+
+    (defer (clear-account account)
+      (def parent (raise 3))
+      (def pids (herd))
+      (signal "-STOP" (first pids))
+      (stop)
+      (assert (eventually |(gone? pids) quick) "a child that hangs is ended when its budget is over")
+      (os/proc-wait parent)
+      (assert (says? "did not exit") "by its parent")
+      (assert (not (says? "Cannot end")) "whose signal arrived")))
+
+  (start-suite :account-same)
+  (account-suites ["env"] false)
+  (end-suite)
+
+  (start-suite :account-other)
+  (def other ["doas" "-n" "-u" "nobody"])
+  (def [ran kept]
+    (protect (do (def p (os/spawn [;other "env"] :pe
+                                  (merge (os/environ) {subthicket/variable "told" :out :pipe :err quiet})))
+                 (def out (string (or (:read (p :out) :all) "")))
+                 (os/proc-wait p)
+                 (string/find (string subthicket/variable "=told") out))))
+  (if (and ran kept)
+    (account-suites other true)
+    (print "skipped: this host does not let doas run a command as nobody with "
+           subthicket/variable " kept"))
+  (end-suite)
+  (file/close quiet))
+
 (rm-tree root)

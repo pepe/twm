@@ -761,8 +761,11 @@ dynamics as set by *rpc-defines*.```
 
   Given the living `space` it answers for, it dwells in that space's view
   and hands it the address to hold, so the space can be given up whole.
+
+  `socket-mode` is the mode of a Unix socket opened for no space: 0600
+  when left out, or 0660 for one another account of its group may reach.
   ```
-  [url functions psk name deb &opt space after-start]
+  [url functions psk name deb &opt space after-start socket-mode]
   (assert (present-string? url) "RPC host and port must be set, exiting.")
   (assert (present-string? psk) "RPC psk must be set, exiting.")
   (default functions {})
@@ -776,7 +779,7 @@ dynamics as set by *rpc-defines*.```
             chan (ev/chan 128)]
         (if space
           (space/listen space :rpc chan url)
-          (server/start chan host port))
+          (server/start chan host port socket-mode))
         (produce (logf "Starting %s RPC on %s" name url)
                  after-start)
         (rpc/supervisor
@@ -1000,6 +1003,9 @@ dynamics as set by *rpc-defines*.```
   lock, and never gets it -- a symbiont asked to stop would stop
   everything but its process. Windows' C library does not wait there, and
   has no `/dev/stdin`, so the thread is kept for it.
+
+  A pipe made by another account does not open again until that account
+  lets it: `subthicket/spawn-as` does so for a child with an `:account`.
 
   The wait is no producer of any manager, so it never holds one: a
   symbiont that stops for another reason exits with it still waiting.
