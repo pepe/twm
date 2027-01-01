@@ -252,18 +252,21 @@
   its parent: its checkout is entered, its log opened and its
   environment's `bin` put first in `PATH` only here. Put there by the
   parent, a `doas` planted in that `bin` would be run as the parent.
+
+  Its paths are POSIX ones wherever it is made, so that a host's rule can be
+  printed on Windows too.
   ```
   [sub]
   (def {:build-path bp :conf conf :environment ep :log log} sub)
   (assert (present-string? bp) "A subthicket needs a :build-path")
   ["/bin/sh" "-c"
    `cd "$1" && { [ -z "$2" ] || exec 2>>"$2"; } && PATH="$3$PATH" && export PATH && shift 3 && exec env "$@"`
-   "sh" bp (if log (path/abspath log) "") (if ep (string (path/join ep "bin") ":") "")
-   (string "CONF=" (or conf (path/join bp "conf.jdn")))
+   "sh" bp (if log (path/posix/abspath log) "") (if ep (string (path/posix/join ep "bin") ":") "")
+   (string "CONF=" (or conf (path/posix/join bp "conf.jdn")))
    (string supervised/variable "=1")
    ;(if ep [(string "JANET_PATH=" ep)] [])
-   (if ep (path/join ep "bin" "janet") (dyn *executable* "janet"))
-   (path/join bp "demiurge.janet")])
+   (if ep (path/posix/join ep "bin" "janet") (dyn *executable* "janet"))
+   (path/posix/join bp "demiurge.janet")])
 
 (defn- subthicket/spawn-as
   ```

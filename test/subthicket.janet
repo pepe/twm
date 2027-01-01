@@ -655,6 +655,15 @@
       bare (subthicket/command {:build-path "/srv/child"})]
   (assert (deep= ["/bin/sh" "-c"] (tuple/slice command 0 2)) "the command is a shell's, which changes the folder")
   (assert (not (string/find "\n" (command 2))) "on one line, as a host's rule must name it")
+  (assert (= `cd "$1" && { [ -z "$2" ] || exec 2>>"$2"; } && PATH="$3$PATH" && export PATH && shift 3 && exec env "$@"`
+             (command 2))
+          "the script is the one a host's rule names")
+  (assert (= "/srv/child" (command 4)) "it is given the checkout")
+  (assert (= "/srv/data/demiurge.log" (command 5)) "and the log, as a POSIX path on Windows too")
+  (assert (= "/srv/env/bin:" (command 6)) "and the environment's bin")
+  (assert (deep= ["/srv/env/bin/janet" "/srv/child/demiurge.janet"] (tuple/slice command -3))
+          "it ends with the environment's Janet running the checkout's Demiurge")
+  (assert (index-of "CONF=/srv/child/conf.jdn" bare) "the configuration is the checkout's unless named")
   (assert (index-of "CONF=/srv/child/other.jdn" command) "it names the configuration")
   (assert (index-of "JANET_PATH=/srv/env" command) "and the environment")
   (assert (index-of (string supervised/variable "=1") command) "and that the child is supervised")
